@@ -25,4 +25,4 @@ commonLabels:
 images:
   - name: shopping-cart-order
     newName: ghcr.io/wilddog64/shopping-cart-order
-    newTag: sha-798d6565e0e2910ef3a00f3e0877cbf5689b013f
+    newTag: sha-2a4f5906bcb1513b00e1b22a8337faae42ff979b

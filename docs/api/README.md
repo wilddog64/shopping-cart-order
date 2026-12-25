@@ -23,45 +23,36 @@ Authorization: Bearer <jwt-token>
 
 ### Orders
 
-#### Create Order
+#### Checkout
 
 ```http
-POST /api/orders
+POST /api/orders/checkout
 Content-Type: application/json
 ```
+
+The customer comes from the token and the items come from the customer's cart. This is the only way to place an order.
 
 **Request Body:**
 ```json
 {
-  "customerId": "customer-123",
-  "items": [
-    {
-      "productId": "prod-456",
-      "productName": "Widget",
-      "quantity": 2,
-      "unitPrice": 29.99
-    }
-  ],
+  "paymentMethodId": "pm_card_visa",
   "shippingAddress": {
     "street": "123 Main St",
     "city": "Seattle",
     "state": "WA",
-    "zipCode": "98101",
+    "postalCode": "98101",
     "country": "US"
   }
 }
 ```
 
-**Response:** `201 Created`
+**Response:** `200 OK`
 ```json
 {
-  "id": "550e8400-e29b-41d4-a716-446655440000",
-  "customerId": "customer-123",
-  "status": "PENDING",
-  "items": [...],
-  "totalAmount": 59.98,
-  "createdAt": "2025-01-15T10:30:00Z",
-  "updatedAt": "2025-01-15T10:30:00Z"
+  "orderId": "550e8400-e29b-41d4-a716-446655440000",
+  "amount": "59.98",
+  "currency": "USD",
+  "paymentStatus": "PAID"
 }
 ```
 
@@ -109,27 +100,14 @@ GET /api/orders?customerId={customerId}
 }
 ```
 
-#### Update Order Status
-
-```http
-PATCH /api/orders/{orderId}/status
-Content-Type: application/json
-```
-
-**Request Body:**
-```json
-{
-  "status": "CONFIRMED"
-}
-```
-
-**Response:** `200 OK`
-
 #### Cancel Order
 
 ```http
 POST /api/orders/{orderId}/cancel
+Content-Type: application/json
 ```
+
+The customer who placed the order can cancel it. The body needs a `reason`.
 
 **Response:** `200 OK`
 
@@ -234,15 +212,12 @@ X-Rate-Limit-Retry-After: 0
 
 ### cURL Examples
 
-**Create Order:**
+**Checkout:**
 ```bash
-curl -X POST http://localhost:8080/api/orders \
+curl -X POST http://localhost:8080/api/orders/checkout \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $TOKEN" \
-  -d '{
-    "customerId": "cust-123",
-    "items": [{"productId": "p1", "productName": "Item", "quantity": 1, "unitPrice": 10.00}]
-  }'
+  -d '{"paymentMethodId": "pm_card_visa"}'
 ```
 
 **Get Order:**

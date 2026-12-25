@@ -3,6 +3,7 @@ package order
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -33,6 +34,28 @@ func TestGetOrderRejectsCrossCustomer(t *testing.T) {
 	}
 	if rec.Body.String() == "" || rec.Body.String() == entity.ID.String() {
 		t.Fatalf("unexpected response body: %s", rec.Body.String())
+	}
+}
+
+func TestOrderHandlersNeedACustomer(t *testing.T) {
+	store := newMemoryStore()
+	entity := NewOrder("", "USD")
+	entity.ID = uuid.New()
+	if err := store.Create(t.Context(), entity); err != nil {
+		t.Fatal(err)
+	}
+	h := NewHandler(NewService(store, nil, zap.NewNop()), zap.NewNop())
+	gin.SetMode(gin.TestMode)
+	for name, handle := range map[string]gin.HandlerFunc{"get": h.GetOrder, "cancel": h.CancelOrder} {
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Request = httptest.NewRequest(http.MethodPost, "/orders/"+entity.ID.String(), strings.NewReader(`{"reason":"x"}`))
+		c.Params = gin.Params{{Key: "orderId", Value: entity.ID.String()}}
+
+		handle(c)
+		if rec.Code != http.StatusUnauthorized {
+			t.Errorf("%s: status = %d, want %d", name, rec.Code, http.StatusUnauthorized)
+		}
 	}
 }
 

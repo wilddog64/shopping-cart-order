@@ -65,17 +65,7 @@ func main() {
 		authMiddleware = httpx.MockAuthMiddleware()
 	}
 
-	api := router.Group("/api/orders")
-	api.Use(rateLimiter.Middleware())
-	api.Use(authMiddleware)
-	{
-		api.POST("", orderHandler.CreateOrder)
-		api.POST("/checkout", checkoutHandler.Checkout)
-		api.GET("", orderHandler.ListOrdersByCustomer)
-		api.GET("/:orderId", orderHandler.GetOrder)
-		api.PATCH("/:orderId/status", orderHandler.UpdateOrderStatus)
-		api.POST("/:orderId/cancel", orderHandler.CancelOrder)
-	}
+	registerOrderRoutes(router, orderHandler, checkoutHandler, rateLimiter.Middleware(), authMiddleware)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.ServerPort,

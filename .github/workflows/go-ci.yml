@@ -6,9 +6,7 @@ on:
       - "go/**"
       - ".github/workflows/go-ci.yml"
   pull_request:
-    paths:
-      - "go/**"
-      - ".github/workflows/go-ci.yml"
+    branches: [main]
 
 permissions:
   contents: read

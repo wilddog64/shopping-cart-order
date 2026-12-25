@@ -17,7 +17,9 @@ FROM docker.io/library/alpine:3.24
 
 WORKDIR /app
 
-RUN apk --no-cache add ca-certificates wget
+# Upgrade OS packages so a rebuild picks up Alpine security fixes before the base tag is republished
+RUN apk upgrade --no-cache && \
+    apk add --no-cache ca-certificates wget
 
 RUN addgroup -g 1000 appgroup && \
     adduser -u 1000 -G appgroup -s /bin/sh -D appuser

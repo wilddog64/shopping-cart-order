@@ -69,19 +69,16 @@ graph TD
 
 ### API Snippets
 ```bash
-# Create order
-POST /api/orders
+# Place an order from the cart
+POST /api/orders/checkout
 
 # Get order
 GET /api/orders/{orderId}
 
-# List orders by customer
-GET /api/orders?customerId=cust-123
+# List your orders
+GET /api/orders
 
-# Update status
-PATCH /api/orders/{orderId}/status
-
-# Cancel order
+# Cancel your order
 POST /api/orders/{orderId}/cancel
 ```
 

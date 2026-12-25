@@ -147,49 +147,35 @@ func (r CancelOrderRequest) Validate() error {
 	return nil
 }
 
-func (h *Handler) CreateOrder(c *gin.Context) {
-	var req CreateOrderRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		writeError(c, http.StatusBadRequest, "BAD_REQUEST", "Invalid request: "+err.Error())
-		return
-	}
-	if err := req.Validate(); err != nil {
-		writeError(c, http.StatusBadRequest, "BAD_REQUEST", err.Error())
-		return
-	}
-
-	orderEntity, err := h.service.CreateOrder(c.Request.Context(), req, correlationIDFromContext(c))
-	if err != nil {
-		h.logger.Error("failed to create order", zap.Error(err))
-		writeError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to create order")
-		return
-	}
-
-	c.JSON(http.StatusCreated, toOrderResponse(orderEntity))
-}
-
 func (h *Handler) GetOrder(c *gin.Context) {
-	id, ok := parseOrderID(c, h.logger)
+	orderEntity, ok := h.ownOrder(c)
 	if !ok {
 		return
 	}
 
-	orderEntity, err := h.service.GetOrder(c.Request.Context(), id)
-	if err != nil {
-		handleServiceError(c, err)
-		return
+	c.JSON(http.StatusOK, toOrderResponse(orderEntity))
+}
+
+func (h *Handler) ownOrder(c *gin.Context) (*Order, bool) {
+	id, ok := parseOrderID(c, h.logger)
+	if !ok {
+		return nil, false
 	}
 	customerID := strings.TrimSpace(httpx.GetCustomerID(c))
 	if customerID == "" {
 		writeError(c, http.StatusUnauthorized, "UNAUTHORIZED", "authenticated customer required")
-		return
+		return nil, false
+	}
+	orderEntity, err := h.service.GetOrder(c.Request.Context(), id)
+	if err != nil {
+		handleServiceError(c, err)
+		return nil, false
 	}
 	if orderEntity.CustomerID != customerID {
-		writeError(c, http.StatusNotFound, "NOT_FOUND", "order not found")
-		return
+		handleServiceError(c, ErrOrderNotFound)
+		return nil, false
 	}
-
-	c.JSON(http.StatusOK, toOrderResponse(orderEntity))
+	return orderEntity, true
 }
 
 func (h *Handler) ListOrdersByCustomer(c *gin.Context) {
@@ -213,33 +199,8 @@ func (h *Handler) ListOrdersByCustomer(c *gin.Context) {
 	c.JSON(http.StatusOK, responses)
 }
 
-func (h *Handler) UpdateOrderStatus(c *gin.Context) {
-	id, ok := parseOrderID(c, h.logger)
-	if !ok {
-		return
-	}
-
-	var req UpdateOrderStatusRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		writeError(c, http.StatusBadRequest, "BAD_REQUEST", "Invalid request: "+err.Error())
-		return
-	}
-	if err := req.Validate(); err != nil {
-		writeError(c, http.StatusBadRequest, "BAD_REQUEST", err.Error())
-		return
-	}
-
-	orderEntity, err := h.service.UpdateOrderStatus(c.Request.Context(), id, req, correlationIDFromContext(c))
-	if err != nil {
-		handleServiceError(c, err)
-		return
-	}
-
-	c.JSON(http.StatusOK, toOrderResponse(orderEntity))
-}
-
 func (h *Handler) CancelOrder(c *gin.Context) {
-	id, ok := parseOrderID(c, h.logger)
+	owned, ok := h.ownOrder(c)
 	if !ok {
 		return
 	}
@@ -254,12 +215,7 @@ func (h *Handler) CancelOrder(c *gin.Context) {
 		return
 	}
 
-	cancelledBy := strings.TrimSpace(c.GetHeader("X-User-ID"))
-	if cancelledBy == "" {
-		cancelledBy = "system"
-	}
-
-	orderEntity, err := h.service.CancelOrder(c.Request.Context(), id, req.Reason, cancelledBy, correlationIDFromContext(c))
+	orderEntity, err := h.service.CancelOrder(c.Request.Context(), owned.ID, req.Reason, owned.CustomerID, correlationIDFromContext(c))
 	if err != nil {
 		handleServiceError(c, err)
 		return

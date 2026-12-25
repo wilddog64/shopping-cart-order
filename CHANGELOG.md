@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+- The external order API has four routes: checkout, list, read and cancel. `POST /api/orders` and
+  `PATCH /api/orders/{orderId}/status` are removed; checkout places orders and sets their status inside the service.
+  Cancel is scoped to the customer of the order, and the `order.cancelled` event names that customer.
+
 ### Fixed
 - **Dependabot auto-merges now build an image.** Auto-merge was enabled with `GITHUB_TOKEN`, so the merge
   was made as `github-actions`, and GitHub starts no workflow for that push: dependency and base-image fixes
